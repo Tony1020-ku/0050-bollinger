@@ -2052,12 +2052,20 @@ function getOrCreateSheet(ss, name) {
             document.getElementById('ledgerReserveText').textContent = `$${tisaLedger.reserveRemaining.toLocaleString()}`;
             document.getElementById('ledgerInvestedText').textContent = `$${tisaLedger.totalInvested.toLocaleString()}`;
             document.getElementById('ledgerDipCountText').textContent = `含 ${tisaLedger.dipBuyCount} 次地板爆量加碼`;
-            document.getElementById('ledgerUnitsText').textContent = tisaLedger.totalUnits.toFixed(2);
+            document.getElementById('ledgerUnitsText').textContent = (Number(tisaLedger.totalUnits) || 0).toFixed(2);
 
-            const avgCost = tisaLedger.totalInvested / tisaLedger.totalUnits;
-            const saved = Math.max(0, tisaLedger.pureDcaAvgCost - avgCost);
-            document.getElementById('ledgerAvgCostText').textContent = `${avgCost.toFixed(2)} 元`;
-            document.getElementById('ledgerCostSaveText').textContent = `較純定期定額省 ${saved.toFixed(2)} 元`;
+            const units = Number(tisaLedger.totalUnits) || 0;
+            if (units > 0) {
+                const avgCost = tisaLedger.totalInvested / units;
+                const pure = Number(tisaLedger.pureDcaAvgCost) || 0;
+                document.getElementById('ledgerAvgCostText').textContent = `${avgCost.toFixed(2)} 元`;
+                document.getElementById('ledgerCostSaveText').textContent = pure > 0
+                    ? (pure >= avgCost ? `較純定期定額省 ${(pure - avgCost).toFixed(2)} 元` : `比純定期定額高 ${(avgCost - pure).toFixed(2)} 元`)
+                    : '';
+            } else {
+                document.getElementById('ledgerAvgCostText').textContent = '—';
+                document.getElementById('ledgerCostSaveText').textContent = '試算表「總持有單位」填入後顯示';
+            }
             document.getElementById('navRatioText').textContent = `淨值 ≈ 0050 × ${getNavRatio()}`;
 
             persistAllLocal();
