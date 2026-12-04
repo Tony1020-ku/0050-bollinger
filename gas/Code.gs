@@ -1,6 +1,11 @@
 /**
- * 0050 地板股與布林通道雲端全自動觀測後端 API & 排程引擎 v4.2
+ * 0050 地板股與布林通道雲端全自動觀測後端 API & 排程引擎 v4.3
  * 支援：doGet(支援標準JSON、JSONP跨域讀取與寫入指令穿透)、doPost、每日 13:05 自動抓價與雙核心共振警報
+ * v4.3 變更：
+ *  - 週六、週日不執行（排程被觸發也會直接結束，不抓行情、不寫入、不通知）
+ *  - 新增 setupTriggers()：在編輯器執行一次，自動建立「週一到週五」13:05 盤中與 14:35 收盤排程（並刪掉舊的每日排程）
+ *  - 盤中量能改依「實際執行時間」推估全日量，排程早一點或晚一點都算得準
+ *  - 核對結果會記錄除息資料抓取狀態，方便除錯
  * v4.2 變更：
  *  - 新增 verifyWithTwse_()：網頁每次打開時呼叫 ?action=VERIFY，自動向證交所核對近 4 個月日成交資料
  *    （收盤價、成交量不符就覆蓋、缺漏就補上、非交易日的假資料移除，並帶入除息金額）
@@ -28,6 +33,12 @@ function doGet(e) {
 
   // v4.2：網頁打開時自動向證交所核對真實資料
   let verify = null;
+  if (params.action === 'TRIGGERS') {
+    let list = [];
+    try { list = listTriggers_(); } catch (err) { list = [{ error: String(err) }]; }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', version: 'v4.3', triggers: list }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   if (params.action === 'VERIFY') {
     try { verify = verifyWithTwse_(params.force === '1'); }
     catch (err) { verify = { status: 'error', message: String(err) }; }
@@ -55,7 +66,7 @@ function doGet(e) {
 
   const payload = {
     status: 'ok',
-    version: 'v4.2',
+    version: 'v4.3',
     verify: verify,
     lastVerify: JSON.parse(PropertiesService.getScriptProperties().getProperty('LAST_VERIFY_SUMMARY') || 'null'),
     updatedAt: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
@@ -163,9 +174,36 @@ function upsertTodayRow(sheet, todayStr, wdStr, price, volume) {
 }
 
 // 13:05 盤中：估算全日量，給 13:30 基金截止前判斷用
-function runDailyAutoMonitor() { runMonitor_(false); }
+function isWeekend_() {
+  const u = Number(Utilities.formatDate(new Date(), 'Asia/Taipei', 'u'));   // 1=一 … 6=六 7=日
+  return u >= 6;
+}
+
+function runDailyAutoMonitor() { if (isWeekend_()) return; runMonitor_(false); }
 // 14:30 收盤後：用實際收盤價與全日成交量覆蓋今天的列
-function runAfterCloseFix() { runMonitor_(true); verifyWithTwse_(true); }
+function runAfterCloseFix() { if (isWeekend_()) return; runMonitor_(true); verifyWithTwse_(true); }
+
+// ===== v4.3 一鍵設定平日排程：在 Apps Script 編輯器選這個函式按「執行」一次即可 =====
+function setupTriggers() {
+  const names = ['runDailyAutoMonitor', 'runAfterCloseFix'];
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (names.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  const days = [ScriptApp.WeekDay.MONDAY, ScriptApp.WeekDay.TUESDAY, ScriptApp.WeekDay.WEDNESDAY, ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.FRIDAY];
+  days.forEach(d => {
+    ScriptApp.newTrigger('runDailyAutoMonitor').timeBased().onWeekDay(d).atHour(13).nearMinute(5).inTimezone('Asia/Taipei').create();
+    ScriptApp.newTrigger('runAfterCloseFix').timeBased().onWeekDay(d).atHour(14).nearMinute(35).inTimezone('Asia/Taipei').create();
+  });
+  return listTriggers_();
+}
+
+function listTriggers_() {
+  return ScriptApp.getProjectTriggers().map(t => ({
+    fn: t.getHandlerFunction(),
+    type: String(t.getEventType()),
+    id: t.getUniqueId()
+  }));
+}
 
 function runMonitor_(isClose) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -186,7 +224,10 @@ function runMonitor_(isClose) {
     if (!(price > 0) || !(yClose > 0)) return;
     const dropPct = ((price - yClose) / yClose) * 100;
     const vol = parseInt(info.v, 10) || 0;
-    const volume = isClose ? vol : Math.round(vol * (270 / 240));   // 盤中才估算全日量
+    // 盤中：依實際經過的交易分鐘數推估全日量（09:00 開盤、13:30 收盤，共 270 分鐘）
+    const hm = Utilities.formatDate(now, 'Asia/Taipei', 'HH:mm').split(':').map(Number);
+    const elapsed = Math.min(270, Math.max(30, (hm[0] - 9) * 60 + hm[1]));
+    const volume = isClose ? vol : Math.round(vol * (270 / elapsed));
 
     const sheet = getOrCreateSheet(ss, `DATA_${cfg.code}`);
     upsertTodayRow(sheet, todayStr, wdStr, price, volume);
@@ -297,12 +338,14 @@ function fetchStockDays_(code, months) {
   return out;
 }
 
+let DIV_STATUS = '';
 function fetchDividends_(months) {
   const now = new Date();
   const start = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth() - months + 1, 1), 'Asia/Taipei', 'yyyyMMdd');
   const end = Utilities.formatDate(now, 'Asia/Taipei', 'yyyyMMdd');
   const json = twseJson_(`https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=${start}&endDate=${end}&response=json`, `DIV_${start}_${end}`, 21600);
   const map = {};
+  DIV_STATUS = !json ? '無回應' : (json.stat !== 'OK' ? `stat=${json.stat}` : `ok:${(json.data || []).length}筆`);
   if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return map;
   const f = json.fields || [];
   const iDate = Math.max(0, f.indexOf('資料日期'));
@@ -327,7 +370,7 @@ function verifyWithTwse_(force) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const wds = ['日', '一', '二', '三', '四', '五', '六'];
     const divs = fetchDividends_(VERIFY_MONTHS);
-    const result = { at: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm'), targets: {} };
+    const result = { at: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm'), targets: {}, divStatus: DIV_STATUS };
 
     TARGETS.forEach(t => {
       const real = fetchStockDays_(t.code, VERIFY_MONTHS);
