@@ -1,5 +1,5 @@
 // 0050 布林觀測 PWA：頁面採「網路優先、離線用快取」，行情資料（GAS）不快取
-const CACHE = '0050-v4.2';
+const CACHE = '0050-v4.2.1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

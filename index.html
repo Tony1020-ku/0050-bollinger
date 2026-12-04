@@ -136,7 +136,7 @@
                     <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Cloud Sync Hub 已綁定</span>
                     <span class="text-xs font-semibold text-slate-300">專屬 GAS URL：</span>
                 </div>
-                <input type="url" id="gasUrlInput" value="https://script.google.com/macros/s/AKfycbzIagDpGjv_namVUCm0BODUxkRDTCBga_L6lwKxOKhpd9YirElp8YsY3iYB-Ew-JI6f/exec" placeholder="貼入您的 Google Apps Script 部署網址" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-emerald-300 font-mono focus:outline-none focus:border-emerald-500">
+                <input type="url" id="gasUrlInput" value="https://script.google.com/macros/s/AKfycbwuIlcDBlFk_H3sKQoYZ5hDgLIZXPJsup2cWIdRIwIAFYpPKf1uOAPIHfinaqqFalEi/exec" placeholder="貼入您的 Google Apps Script 部署網址" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-emerald-300 font-mono focus:outline-none focus:border-emerald-500">
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <button onclick="saveAndSyncCloud(true)" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -147,7 +147,7 @@
                     <button onclick="seedCloudDatabase(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/80 hover:bg-indigo-800 text-cyan-200 border border-cyan-500/40 transition" title="立即向證交所重新抓取近 4 個月真實資料並覆蓋試算表">
                         從證交所重建
                     </button>
-                    <a id="directTestLink" href="https://script.google.com/macros/s/AKfycbzIagDpGjv_namVUCm0BODUxkRDTCBga_L6lwKxOKhpd9YirElp8YsY3iYB-Ew-JI6f/exec" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition" title="在新分頁直接開啟 GAS 端點檢查回傳狀態">
+                    <a id="directTestLink" href="https://script.google.com/macros/s/AKfycbwuIlcDBlFk_H3sKQoYZ5hDgLIZXPJsup2cWIdRIwIAFYpPKf1uOAPIHfinaqqFalEi/exec" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition" title="在新分頁直接開啟 GAS 端點檢查回傳狀態">
                         新分頁測試
                     </a>
                     <button onclick="restoreDefaultGasUrl()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="重設回您的專屬 GAS 預設網址">
@@ -632,6 +632,7 @@
                 </div>
 
                 <div class="relative">
+                    <a href="https://github.com/Tony1020-ku/0050-bollinger/blob/main/gas/Code.gs" target="_blank" rel="noopener" class="absolute top-3 right-44 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700">在 GitHub 開啟</a>
                     <button onclick="copyGasScript()" class="absolute top-3 right-3 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg transition">
                         一鍵複製完整 GAS 程式碼
                     </button>
@@ -1127,7 +1128,7 @@ function getOrCreateSheet(ss, name) {
             return map;
         }
 
-        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzIagDpGjv_namVUCm0BODUxkRDTCBga_L6lwKxOKhpd9YirElp8YsY3iYB-Ew-JI6f/exec';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuIlcDBlFk_H3sKQoYZ5hDgLIZXPJsup2cWIdRIwIAFYpPKf1uOAPIHfinaqqFalEi/exec';
 
         const STORAGE_KEYS = {
             GAS_URL: 'tisa_v39_gas_url',
@@ -1239,7 +1240,10 @@ function getOrCreateSheet(ss, name) {
          * ============================================================================
          */
         function getActiveGasUrl() {
-            const saved = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+            let saved = null;
+            try { saved = localStorage.getItem(STORAGE_KEYS.GAS_URL); } catch (e) {}
+            // 舊的 v3.8 部署網址自動換成新的
+            if (saved && saved.includes('AKfycbzIagDpGjv_namVUCm0BODUxkRDTCBga')) saved = null;
             return (saved && saved.startsWith('https://script.google.com/')) ? saved : DEFAULT_GAS_URL;
         }
 
