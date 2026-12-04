@@ -85,7 +85,7 @@
                     <div class="min-w-0 flex-1 pr-20 xl:pr-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight"><span class="sm:hidden">0050 布林觀測</span><span class="hidden sm:inline">0050 地板股與布林通道自動化觀測儀表板</span></h1>
-                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">v4.1 手機版</span>
+                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">v4.2 自動核對</span>
                         </div>
                         <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
                             <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-cyan-400 font-medium">
@@ -144,8 +144,8 @@
                         </svg>
                         <span>立即雙向同步雲端試算表</span>
                     </button>
-                    <button onclick="seedCloudDatabase(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/80 hover:bg-indigo-800 text-cyan-200 border border-cyan-500/40 transition" title="將本機完整 60 日歷史與帳本初始化寫入雲端試算表">
-                        初始化雲端庫
+                    <button onclick="seedCloudDatabase(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900/80 hover:bg-indigo-800 text-cyan-200 border border-cyan-500/40 transition" title="立即向證交所重新抓取近 4 個月真實資料並覆蓋試算表">
+                        從證交所重建
                     </button>
                     <a id="directTestLink" href="https://script.google.com/macros/s/AKfycbzIagDpGjv_namVUCm0BODUxkRDTCBga_L6lwKxOKhpd9YirElp8YsY3iYB-Ew-JI6f/exec" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition" title="在新分頁直接開啟 GAS 端點檢查回傳狀態">
                         新分頁測試
@@ -545,6 +545,17 @@
                     </div>
                 </div>
 
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-xs space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-400">基金淨值換算</span>
+                        <span id="navRatioText" class="font-mono text-slate-300">淨值 ≈ 0050 × 0.612</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="navInput" step="0.01" inputmode="decimal" placeholder="輸入今天的基金淨值來校正" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 font-mono text-white focus:outline-none focus:border-indigo-500">
+                        <button onclick="calibrateNav()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/50 hover:bg-indigo-600/70 text-indigo-100 border border-indigo-500/40">校正</button>
+                    </div>
+                </div>
+
                 <p class="text-[11px] text-slate-400 leading-relaxed">
                     ※ 執行紀律：TISA 專戶採「只進不出」長線複利，反彈回月線時不賣出，確保 24 個月連續扣款資格不中斷。
                 </p>
@@ -603,7 +614,7 @@
             <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
                 <div>
                     <h3 class="text-base sm:text-lg font-bold text-white">雲端 Google Apps Script 完整後端排程與 Web App API 腳本</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">包含 doGet(e) 自動回傳 JSON、doPost(e) 接收網頁寫回紀錄、每日 13:05 自動抓取 TWSE 0050/2330/00631L 行情與警報通知</p>
+                    <p class="text-xs text-slate-400 mt-0.5">v4.2：打開網頁自動向證交所核對真實資料、每日 13:05 盤中暫估、14:30 收盤校正與警報通知</p>
                 </div>
                 <button onclick="closeGasModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
             </div>
@@ -615,6 +626,7 @@
                         <li>開啟 Google 試算表 → 點擊「擴充功能」→「Apps Script」，將下方程式碼完整貼入覆蓋並按 <code>Ctrl+S</code> 存檔。</li>
                         <li>點擊右上角「部署」→「管理部署作業」→ 點擊右上角<strong>鉛筆圖示（編輯）</strong>→ 版本務必選擇「<strong>建立新版本</strong>」→ 誰可以存取選「<strong>所有人</strong>」→ 點擊「部署」（網址維持不變）。</li>
                         <li>在 Apps Script 左側「觸發條件」新增兩個時間驅動排程：<strong>每日 13:00～14:00</strong> 執行 <code>runDailyAutoMonitor</code>（盤中暫估），<strong>每日 14:00～15:00</strong> 執行 <code>runAfterCloseFix</code>（收盤校正）。</li>
+                        <li><strong>v4.2 自動核對</strong>：更新腳本並重新部署後，網頁每次打開都會自動向證交所核對近 4 個月的真實收盤價與成交量（第一次約需 20～40 秒）。第一次執行若跳出授權視窗，請允許「連線到外部服務」。</li>
                         <li>想用手機推播：LINE Notify 已在 2025/3/31 停止服務，請改填 <code>TG_BOT_TOKEN</code> 與 <code>TG_CHAT_ID</code>（Telegram 機器人），Email 通知照常。</li>
                     </ol>
                 </div>
@@ -624,8 +636,12 @@
                         一鍵複製完整 GAS 程式碼
                     </button>
                     <pre id="gasScriptCode" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">/**
- * 0050 地板股與布林通道雲端全自動觀測後端 API & 排程引擎 v4.1
+ * 0050 地板股與布林通道雲端全自動觀測後端 API & 排程引擎 v4.2
  * 支援：doGet(支援標準JSON、JSONP跨域讀取與寫入指令穿透)、doPost、每日 13:05 自動抓價與雙核心共振警報
+ * v4.2 變更：
+ *  - 新增 verifyWithTwse_()：網頁每次打開時呼叫 ?action=VERIFY，自動向證交所核對近 4 個月日成交資料
+ *    （收盤價、成交量不符就覆蓋、缺漏就補上、非交易日的假資料移除，並帶入除息金額）
+ *  - 30 分鐘內重複打開不會重抓；過去月份的證交所資料會快取 6 小時，避免被證交所限流
  * v4.1 變更：
  *  - 13:05 盤中寫入的是「暫估」列；新增 runAfterCloseFix（請排 14:30～15:30）用收盤價與全日量覆蓋，指標不再被盤中估值污染
  *  - 同一天重複執行不會再新增重複列；非交易日（行情日期不是今天）自動略過
@@ -640,10 +656,19 @@ const TARGETS = [
 const ALERT_EMAIL = '';   // 填入你要收警報的 Email
 const TG_BOT_TOKEN = '';   // Telegram：找 @BotFather 建立機器人取得
 const TG_CHAT_ID = '';     // Telegram：你和機器人的聊天室 ID
+const VERIFY_MONTHS = 4;              // 核對近幾個月（約 80 個交易日，足夠 60 日圖表＋20 日均線暖身）
+const VERIFY_MIN_INTERVAL_MIN = 30;   // 幾分鐘內重複打開網頁不重抓
 
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const params = (e && e.parameter) ? e.parameter : {};
+
+  // v4.2：網頁打開時自動向證交所核對真實資料
+  let verify = null;
+  if (params.action === 'VERIFY') {
+    try { verify = verifyWithTwse_(params.force === '1'); }
+    catch (err) { verify = { status: 'error', message: String(err) }; }
+  }
 
   // 支援從前端透過 JSONP 參數寫入單筆紀錄 (穿透沙盒 POST 限制)
   if (params.action === 'APPEND_LOG' && params.payload) {
@@ -667,7 +692,9 @@ function doGet(e) {
 
   const payload = {
     status: 'ok',
-    version: 'v4.1',
+    version: 'v4.2',
+    verify: verify,
+    lastVerify: JSON.parse(PropertiesService.getScriptProperties().getProperty('LAST_VERIFY_SUMMARY') || 'null'),
     updatedAt: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
     series: {},
     logs: [],
@@ -775,7 +802,7 @@ function upsertTodayRow(sheet, todayStr, wdStr, price, volume) {
 // 13:05 盤中：估算全日量，給 13:30 基金截止前判斷用
 function runDailyAutoMonitor() { runMonitor_(false); }
 // 14:30 收盤後：用實際收盤價與全日成交量覆蓋今天的列
-function runAfterCloseFix() { runMonitor_(true); }
+function runAfterCloseFix() { runMonitor_(true); verifyWithTwse_(true); }
 
 function runMonitor_(isClose) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -852,6 +879,134 @@ function runMonitor_(isClose) {
         muteHttpExceptions: true
       });
     }
+  }
+}
+
+// ===== v4.2 證交所真實資料核對與回補 =====
+function twseJson_(url, cacheKey, cacheSec) {
+  const cache = CacheService.getScriptCache();
+  if (cacheKey) {
+    const hit = cache.get(cacheKey);
+    if (hit) return JSON.parse(hit);
+  }
+  let json = null;
+  for (let attempt = 0; attempt < 2 && !json; attempt++) {
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (res.getResponseCode() === 200) {
+      try { json = JSON.parse(res.getContentText()); } catch (e) { json = null; }
+    }
+    if (!json) Utilities.sleep(1500);
+  }
+  if (json && json.stat === 'OK' && cacheKey) {
+    try { cache.put(cacheKey, JSON.stringify(json), cacheSec || 21600); } catch (e) {}
+  }
+  Utilities.sleep(400);   // 對證交所客氣一點
+  return json;
+}
+
+function rocToDate_(roc) {   // '115/12/01' 或 '115年12月01日' → '2026/12/01'
+  const m = String(roc).match(/(\d+)\D+(\d+)\D+(\d+)/);
+  if (!m) return '';
+  return `${Number(m[1]) + 1911}/${('0' + m[2]).slice(-2)}/${('0' + m[3]).slice(-2)}`;
+}
+function num_(v) { return Number(String(v).replace(/,/g, '')); }
+
+function fetchStockDays_(code, months) {
+  const out = [];
+  const now = new Date();
+  const thisMonth = Utilities.formatDate(now, 'Asia/Taipei', 'yyyyMM');
+  for (let k = months - 1; k >= 0; k--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    const ym = Utilities.formatDate(d, 'Asia/Taipei', 'yyyyMM');
+    const url = `https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date=${ym}01&stockNo=${code}&response=json`;
+    const json = twseJson_(url, ym === thisMonth ? null : `SD_${code}_${ym}`, 21600);
+    if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) continue;
+    const f = json.fields || [];
+    const iDate = Math.max(0, f.indexOf('日期'));
+    const iVol = f.indexOf('成交股數') >= 0 ? f.indexOf('成交股數') : 1;
+    const iClose = f.indexOf('收盤價') >= 0 ? f.indexOf('收盤價') : 6;
+    json.data.forEach(r => {
+      const close = num_(r[iClose]);
+      if (!(close > 0)) return;   // '--' 無成交
+      out.push({ date: rocToDate_(r[iDate]), close: close, volume: Math.round(num_(r[iVol]) / 1000) });   // 股 → 張
+    });
+  }
+  return out;
+}
+
+function fetchDividends_(months) {
+  const now = new Date();
+  const start = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth() - months + 1, 1), 'Asia/Taipei', 'yyyyMMdd');
+  const end = Utilities.formatDate(now, 'Asia/Taipei', 'yyyyMMdd');
+  const json = twseJson_(`https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=${start}&endDate=${end}&response=json`, `DIV_${start}_${end}`, 21600);
+  const map = {};
+  if (!json || json.stat !== 'OK' || !Array.isArray(json.data)) return map;
+  const f = json.fields || [];
+  const iDate = Math.max(0, f.indexOf('資料日期'));
+  const iCode = f.indexOf('股票代號') >= 0 ? f.indexOf('股票代號') : 1;
+  const iAmt = f.indexOf('權值+息值') >= 0 ? f.indexOf('權值+息值') : 5;
+  json.data.forEach(r => {
+    const code = String(r[iCode]).trim();
+    (map[code] = map[code] || {})[rocToDate_(r[iDate])] = num_(r[iAmt]) || 0;
+  });
+  return map;
+}
+
+function verifyWithTwse_(force) {
+  const props = PropertiesService.getScriptProperties();
+  const lastAt = Number(props.getProperty('LAST_VERIFY_AT') || 0);
+  if (!force && Date.now() - lastAt < VERIFY_MIN_INTERVAL_MIN * 60000) {
+    return { status: 'cached', summary: JSON.parse(props.getProperty('LAST_VERIFY_SUMMARY') || 'null') };
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'busy' };
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const wds = ['日', '一', '二', '三', '四', '五', '六'];
+    const divs = fetchDividends_(VERIFY_MONTHS);
+    const result = { at: Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm'), targets: {} };
+
+    TARGETS.forEach(t => {
+      const real = fetchStockDays_(t.code, VERIFY_MONTHS);
+      if (real.length < 20) { result.targets[t.code] = { error: '證交所資料取得失敗，保留原資料' }; return; }
+
+      const sheet = getOrCreateSheet(ss, `DATA_${t.code}`);
+      const oldRows = sheet.getLastRow() >= 2 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues() : [];
+      const oldMap = {};
+      oldRows.forEach(r => {
+        const key = (r[0] instanceof Date) ? Utilities.formatDate(r[0], 'Asia/Taipei', 'yyyy/MM/dd') : String(r[0]).slice(0, 10).replace(/-/g, '/');
+        oldMap[key] = r;
+      });
+
+      const firstReal = real[0].date, lastReal = real[real.length - 1].date;
+      const realSet = {};
+      let fixed = 0, added = 0;
+      const rows = real.map(d => {
+        realSet[d.date] = true;
+        const o = oldMap[d.date];
+        if (!o) added++;
+        else if (Math.abs(Number(o[2]) - d.close) > 0.005 || Math.abs(Number(o[4]) - d.volume) > Math.max(1, d.volume * 0.01)) fixed++;
+        const [y, m, dd] = d.date.split('/').map(Number);
+        return [d.date, wds[new Date(y, m - 1, dd).getDay()], d.close, (divs[t.code] && divs[t.code][d.date]) || 0, d.volume];
+      });
+      // 證交所還沒公布的今天（盤中暫估列）保留在最後
+      Object.keys(oldMap).filter(k => k > lastReal).sort().forEach(k => {
+        const o = oldMap[k];
+        rows.push([k, o[1], Number(o[2]), Number(o[3]) || 0, Number(o[4])]);
+      });
+      const removed = Object.keys(oldMap).filter(k => k >= firstReal && k <= lastReal && !realSet[k]).length;
+
+      sheet.getRange(2, 1, Math.max(sheet.getMaxRows() - 1, 1), 5).clearContent();
+      sheet.getRange(2, 1, rows.length, 1).setNumberFormat('@');   // 日期存成文字，避免時區轉換
+      sheet.getRange(2, 1, rows.length, 5).setValues(rows);
+      result.targets[t.code] = { rows: rows.length, fixed: fixed, added: added, removed: removed, lastReal: lastReal };
+    });
+
+    props.setProperty('LAST_VERIFY_AT', String(Date.now()));
+    props.setProperty('LAST_VERIFY_SUMMARY', JSON.stringify(result));
+    return { status: 'ok', summary: result };
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -1003,6 +1158,7 @@ function getOrCreateSheet(ss, name) {
             const now = new Date();
             // 若為週末則自動對齊至最近一個週五交易日
             const targetEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (now.getHours() < 14) targetEnd.setDate(targetEnd.getDate() - 1);   // 收盤資料約 14:00 後才有
             if (targetEnd.getDay() === 6) targetEnd.setDate(targetEnd.getDate() - 1);
             if (targetEnd.getDay() === 0) targetEnd.setDate(targetEnd.getDate() - 2);
 
@@ -1065,6 +1221,11 @@ function getOrCreateSheet(ss, name) {
             pureDcaAvgCost: 63.96
         };
 
+        // 基金淨值 ≈ 0050 股價 × 換算比（依你的截圖：10 月高點、11/17、12/02 三點反推皆約 0.612）
+        function getNavRatio() { return Number(tisaLedger.navRatio) > 0 ? Number(tisaLedger.navRatio) : 0.612; }
+        function toNav(price0050) { return price0050 * getNavRatio(); }
+        let lastVerifyInfo = safeParse('tisa_v42_last_verify');
+
         let priceChartInstance = null;
         let volumeChartInstance = null;
         let simulatorChartInstance = null;
@@ -1108,7 +1269,7 @@ function getOrCreateSheet(ss, name) {
         }
 
         // 支援標準 fetch 與沙盒環境下的 JSONP 跨域穿透雙模讀取
-        function fetchJsonWithFallback(url) {
+        function fetchJsonWithFallback(url, timeoutMs = 15000) {
             return fetch(url, { redirect: 'follow' })
                 .then(res => {
                     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1122,7 +1283,7 @@ function getOrCreateSheet(ss, name) {
                             delete window[cbName];
                             script.remove();
                             reject(new Error('JSONP timeout'));
-                        }, 10000);
+                        }, timeoutMs);
 
                         window[cbName] = function (data) {
                             clearTimeout(timer);
@@ -1144,81 +1305,112 @@ function getOrCreateSheet(ss, name) {
                 });
         }
 
+        // v4.2：不再把範例資料寫進試算表，改成「從證交所重建」
         async function seedCloudDatabase(showSuccessToast) {
             const url = getActiveGasUrl();
-            setCloudStatus('SYNCING', '正在將 60 日歷史基準資料寫入您的 Google 試算表...');
-            try {
-                await fetch(url, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'SEED_INIT',
-                        series: multiRawData,
-                        ledger: tisaLedger
-                    })
-                });
-                // 同時透過 JSONP 參數寫入帳本確保 100% 穿透
-                await fetchJsonWithFallback(`${url}?action=SYNC_LEDGER&ledger=${encodeURIComponent(JSON.stringify(tisaLedger))}`);
-                setCloudStatus('CLOUD', '專屬 GAS 直連已啟用（雲端試算表初始化完成）');
-                if (showSuccessToast) {
-                    showToast('雲端試算表初始化完成', '已自動建立 DATA_0050、DATA_2330、DATA_00631L 與 TISA_LEDGER 工作表！');
+            fetchJsonWithFallback(`${url}?action=SYNC_LEDGER&ledger=${encodeURIComponent(JSON.stringify(tisaLedger))}`).catch(() => {});
+            await verifyWithTwse(url, true, true);
+        }
+
+        function applyCloudJson(cloudJson) {
+            let got = false;
+            ['0050', '2330', '00631L'].forEach(code => {
+                if (Array.isArray(cloudJson.series?.[code]) && cloudJson.series[code].length >= 5) {
+                    multiRawData[code] = cloudJson.series[code];
+                    got = true;
                 }
-            } catch (err) {
-                console.warn('初始化寫入異常:', err);
-                if (showSuccessToast) {
-                    showToast('初始化未完成', '請確認 GAS 腳本已更新為 v3.8 並「建立新版本」重新部署。');
-                }
+            });
+            if (got) dataSource = 'CLOUD';
+            if (Array.isArray(cloudJson.logs)) extraDecisionLogs = cloudJson.logs;
+            if (cloudJson.ledger && cloudJson.ledger.totalInvested) {
+                const navRatio = tisaLedger.navRatio;
+                tisaLedger = cloudJson.ledger;
+                if (navRatio) tisaLedger.navRatio = navRatio;
             }
+            const v = cloudJson.verify?.summary || cloudJson.lastVerify;
+            if (v && v.at) {
+                lastVerifyInfo = v;
+                try { localStorage.setItem('tisa_v42_last_verify', JSON.stringify(v)); } catch (e) {}
+            }
+            extendSeriesToCurrentDate(multiRawData);
+            persistAllLocal();
+            runFullAnalysisEngine();
+            renderAllUI();
+            syncInputsToLatest();
+            return got;
         }
 
         async function fetchCloudData(url, showSuccessToast) {
-            setCloudStatus('SYNCING', '正在透過雙模穿透直連您的 Google Apps Script 端點...');
+            setCloudStatus('SYNCING', '正在讀取你的 Google 試算表...');
+            let ok = false;
             try {
                 const cloudJson = await fetchJsonWithFallback(url);
-
-                const isCloudEmpty = !cloudJson || !cloudJson.series || !Array.isArray(cloudJson.series['0050']) || cloudJson.series['0050'].length === 0;
-
-                if (isCloudEmpty) {
-                    await seedCloudDatabase(false);
-                    setCloudStatus('CLOUD', `專屬 GAS 直連成功（已自動初始化 60 日基準庫）`);
-                    if (showSuccessToast) {
-                        showToast('雲端直連成功並完成 Auto-Seed', '已連線您的 Google 試算表並自動灌入完整 60 日歷史基準資料！');
-                    }
-                    return;
-                }
-
-                ['0050', '2330', '00631L'].forEach(code => {
-                    if (Array.isArray(cloudJson.series[code]) && cloudJson.series[code].length >= 5) {
-                        multiRawData[code] = cloudJson.series[code];
-                    }
-                });
-                dataSource = 'CLOUD';
-                extendSeriesToCurrentDate(multiRawData);
-                if (Array.isArray(cloudJson.logs)) {
-                    extraDecisionLogs = cloudJson.logs;
-                }
-                if (cloudJson.ledger && cloudJson.ledger.totalInvested) {
-                    tisaLedger = cloudJson.ledger;
-                }
-
-                persistAllLocal();
-                runFullAnalysisEngine();
-                renderAllUI();
-
-                setCloudStatus('CLOUD', `專屬 GAS 直連同步成功 (${cloudJson.updatedAt || '即時已更新'})`);
-                if (showSuccessToast) {
-                    showToast('專屬雲端試算表同步成功', `已從您的 Google 試算表拉取最新 ${multiRawData['0050'].length} 筆行情與決策紀錄並重算完成！`);
-                }
+                ok = applyCloudJson(cloudJson);
+                setCloudStatus('CLOUD', `試算表同步成功 (${cloudJson.updatedAt || '已更新'})`);
+                if (showSuccessToast) showToast('試算表同步成功', `已讀取 ${multiRawData['0050'].length} 筆行情與決策紀錄。`);
             } catch (err) {
                 console.warn('雲端直連失敗，降級為本機快取:', err);
                 if (dataSource === 'CLOUD') dataSource = 'LOCAL';
                 renderDataNotice();
                 setCloudStatus('LOCAL', '雲端連線失敗，目前顯示本機資料（點右上「工具」檢查 GAS 網址）');
-                if (showSuccessToast) {
-                    showToast('雲端端點連線未通過', '請點擊右上角複製最新 v3.8 GAS 腳本貼入 Apps Script，並務必按「部署 ＞ 管理部署作業 ＞ 編輯 ＞ 建立新版本」重新部署！');
-                }
+                if (showSuccessToast) showToast('雲端端點連線未通過', '請確認 GAS 已用「建立新版本」重新部署，且存取權為「所有人」。');
+                return;
             }
+            // v4.2：讀完先顯示，再到背景向證交所核對（第一次可能要 20～40 秒）
+            verifyWithTwse(url, !ok, showSuccessToast);
+        }
+
+        async function verifyWithTwse(url, force, showSummaryToast) {
+            url = url || getActiveGasUrl();
+            setCloudStatus('SYNCING', '正在向證交所核對真實收盤價與成交量…');
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const json = await fetchJsonWithFallback(`${url}${sep}action=VERIFY${force ? '&force=1' : ''}&t=${Date.now()}`, 90000);
+                if (!json.verify) {
+                    setCloudStatus('LOCAL', '試算表已同步；自動核對需要更新 GAS 腳本到 v4.2');
+                    showToast('還差一步：更新 GAS 腳本', '請到「工具 → GAS 後端腳本」複製 v4.2 腳本，貼到 Apps Script 並用「建立新版本」重新部署，之後打開網頁就會自動核對證交所資料。');
+                    return;
+                }
+                applyCloudJson(json);
+                const st = json.verify.status;
+                const sum = json.verify.summary;
+                if (st === 'ok' && sum) {
+                    const parts = Object.entries(sum.targets || {}).map(([c, r]) => r.error ? `${c} 失敗` : `${c} 修正 ${r.fixed}、補 ${r.added}、移除 ${r.removed}`);
+                    setCloudStatus('CLOUD', `已與證交所核對（${sum.at}）`);
+                    const changed = Object.values(sum.targets || {}).some(r => r.fixed || r.added || r.removed);
+                    if (changed || showSummaryToast) showToast('已與證交所核對真實資料', parts.join('；'));
+                } else if (st === 'cached') {
+                    setCloudStatus('CLOUD', `已與證交所核對（${sum?.at || '30 分鐘內'}）`);
+                } else if (st === 'busy') {
+                    setCloudStatus('CLOUD', '另一個核對正在進行，稍後重新整理即可');
+                } else {
+                    setCloudStatus('LOCAL', '證交所核對失敗，顯示試算表現有資料');
+                    console.warn('verify error', json.verify);
+                }
+            } catch (err) {
+                console.warn('核對失敗:', err);
+                setCloudStatus('LOCAL', '證交所核對逾時，顯示試算表現有資料');
+            }
+        }
+
+        // 讓試算器、模擬器的預設值跟著真實價位走
+        function syncInputsToLatest() {
+            const d = multiAnalyzedData['0050'].slice(-1)[0];
+            if (!d) return;
+            const far = (el, ref) => { const v = parseFloat(el.value); return !(v > 0) || Math.abs(v - ref) / ref > 0.25; };
+            const ip = document.getElementById('intradayPriceInput');
+            if (far(ip, d.effectivePrice)) ip.value = d.effectivePrice.toFixed(2);
+            const iv = document.getElementById('intradayVolInput');
+            if (far(iv, d.avgVol20 * 0.8)) iv.value = Math.round(d.avgVol20 * 0.8 / 100) * 100;
+            const ep = document.getElementById('simEntryPriceInput');
+            if (far(ep, d.effectivePrice)) ep.value = d.floor95Price.toFixed(2);
+            const sl = document.getElementById('simTargetPriceSlider');
+            const lo = Math.floor(d.effectivePrice), hi = Math.ceil(d.effectivePrice * 1.5);
+            const keep = parseFloat(sl.value);
+            sl.min = lo; sl.max = hi; sl.step = d.effectivePrice < 200 ? 0.5 : 1;
+            sl.value = (keep >= lo && keep <= hi) ? keep : Math.round(d.effectivePrice * 1.2);
+            calculateIntradayEstimate();
+            updateSimulator();
         }
 
         async function pushDecisionToCloud(logEntry, syncLedgerAlso = true) {
@@ -1306,7 +1498,7 @@ function getOrCreateSheet(ss, name) {
 
                 const avgVol20 = slice.reduce((s, d) => s + d.volume, 0) / n;
                 const volRatio = item.volume / avgVol20;
-                const estNav = (item.close / 179.80) * 57.37;
+                const estNav = toNav(item.close);
 
                 let signalType = 'HOLD';
                 let signalLabel = '正常震盪';
@@ -1862,8 +2054,20 @@ function getOrCreateSheet(ss, name) {
             const saved = Math.max(0, tisaLedger.pureDcaAvgCost - avgCost);
             document.getElementById('ledgerAvgCostText').textContent = `${avgCost.toFixed(2)} 元`;
             document.getElementById('ledgerCostSaveText').textContent = `較純定期定額省 ${saved.toFixed(2)} 元`;
+            document.getElementById('navRatioText').textContent = `淨值 ≈ 0050 × ${getNavRatio()}`;
 
             persistAllLocal();
+        }
+
+        function calibrateNav() {
+            const nav = parseFloat(document.getElementById('navInput').value);
+            const d = multiAnalyzedData['0050'].slice(-1)[0];
+            if (!(nav > 0) || !d) { showToast('請輸入基金淨值', '輸入你 TISA 基金今天（或最新收盤日）的淨值，系統會算出和 0050 股價的換算比。'); return; }
+            tisaLedger.navRatio = Number((nav / d.close).toFixed(4));
+            document.getElementById('navInput').value = '';
+            runFullAnalysisEngine();
+            renderAllUI();
+            showToast('淨值換算已校正', `以 ${d.date} 收盤 ${d.close} 元計算，換算比 = ${tisaLedger.navRatio}。`);
         }
 
         function executeTisaDipBuy(amount) {
@@ -2001,16 +2205,18 @@ function getOrCreateSheet(ss, name) {
         function updateSimulator() {
             const dipAmt = parseFloat(document.getElementById('simDipAmtSlider').value);
             const dipCount = parseInt(document.getElementById('simDipCountSlider').value, 10);
-            const entry0050 = parseFloat(document.getElementById('simEntryPriceInput').value) || 181.85;
-            const target0050 = parseFloat(document.getElementById('simTargetPriceSlider').value) || 230;
+            const latest = multiAnalyzedData['0050'].slice(-1)[0];
+            const base0050 = latest ? latest.effectivePrice : 100;
+            const entry0050 = parseFloat(document.getElementById('simEntryPriceInput').value) || base0050 * 0.95;
+            const target0050 = parseFloat(document.getElementById('simTargetPriceSlider').value) || base0050 * 1.2;
 
             document.getElementById('simDipAmtText').textContent = `$${dipAmt.toLocaleString()}`;
             document.getElementById('simDipCountText').textContent = `${dipCount} 次 (共加碼 $${(dipAmt * dipCount).toLocaleString()})`;
-            const pctUp = (((target0050 - 188.4) / 188.4) * 100).toFixed(1);
-            document.getElementById('simTargetPriceText').textContent = `${target0050.toFixed(2)} 元 (+${pctUp}%)`;
+            const pctUp = (((target0050 - base0050) / base0050) * 100).toFixed(1);
+            document.getElementById('simTargetPriceText').textContent = `${target0050.toFixed(2)} 元 (${pctUp >= 0 ? '+' : ''}${pctUp}%)`;
 
-            const entryNav = (entry0050 / 179.80) * 57.37;
-            const targetNav = (target0050 / 179.80) * 57.37;
+            const entryNav = toNav(entry0050);
+            const targetNav = toNav(target0050);
 
             const labels = [];
             const pureSeries = [];
@@ -2020,9 +2226,9 @@ function getOrCreateSheet(ss, name) {
 
             for (let m = 1; m <= 24; m++) {
                 labels.push(`第${m}月`);
-                let p0050 = 188.4 + (target0050 - 188.4) * (m / 24);
+                let p0050 = base0050 + (target0050 - base0050) * (m / 24);
                 if (triggerMonths.includes(m)) p0050 = entry0050;
-                const mNav = (p0050 / 179.80) * 57.37;
+                const mNav = toNav(p0050);
 
                 purePrin += 10000;
                 pureUnits += 10000 / mNav;
@@ -2099,12 +2305,12 @@ function getOrCreateSheet(ss, name) {
 
         function applySimulatorToLedger() {
             const amt = parseFloat(document.getElementById('simDipAmtSlider').value);
-            const entry0050 = parseFloat(document.getElementById('simEntryPriceInput').value) || 181.85;
+            const entry0050 = parseFloat(document.getElementById('simEntryPriceInput').value) || (multiAnalyzedData['0050'].slice(-1)[0]?.floor95Price || 100);
             if (tisaLedger.reserveRemaining < amt) {
                 showToast('預備金餘額不足', `目前預備金餘額為 $${tisaLedger.reserveRemaining.toLocaleString()}。`);
                 return;
             }
-            const nav = (entry0050 / 179.80) * 57.37;
+            const nav = toNav(entry0050);
             tisaLedger.reserveRemaining -= amt;
             tisaLedger.totalInvested += amt;
             tisaLedger.totalUnits += (amt / nav);
@@ -2384,6 +2590,9 @@ function getOrCreateSheet(ss, name) {
             } else if (dataSource === 'LOCAL') {
                 cls = 'bg-slate-900 border-slate-700 text-slate-300';
                 html = '雲端暫時連不上，目前顯示上次同步的本機快取。';
+            } else if (lastVerifyInfo && lastVerifyInfo.at) {
+                cls = 'bg-emerald-950/40 border-emerald-600/40 text-emerald-200';
+                html = `✓ 資料已與證交所核對（${escHtml(lastVerifyInfo.at)}）`;
             }
             el.className = html ? `rounded-xl px-3 py-2.5 text-xs leading-relaxed border ${cls}` : 'hidden';
             el.innerHTML = html;
@@ -2474,6 +2683,7 @@ function getOrCreateSheet(ss, name) {
             runFullAnalysisEngine();
             renderAllUI();
             setChartRange(currentChartRange);
+            syncInputsToLatest();
             await initCloudSyncOnBoot();
         };
         if ('serviceWorker' in navigator && location.protocol === 'https:') {
