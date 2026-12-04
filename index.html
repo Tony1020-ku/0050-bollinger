@@ -85,7 +85,7 @@
                     <div class="min-w-0 flex-1 pr-20 xl:pr-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight"><span class="sm:hidden">0050 布林觀測</span><span class="hidden sm:inline">0050 地板股與布林通道自動化觀測儀表板</span></h1>
-                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">v4.2 自動核對</span>
+                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">v4.4 回測</span>
                         </div>
                         <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
                             <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-cyan-400 font-medium">
@@ -351,7 +351,7 @@
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">量化回測與複利試算引擎</span>
-                        <h2 class="text-base sm:text-lg font-bold text-white">資金加碼微笑曲線模擬器 ＆ 歷史極端股災實戰回測</h2>
+                        <h2 class="text-base sm:text-lg font-bold text-white">加碼模擬器 ＆ 真實歷史回測</h2>
                     </div>
                     <p class="text-xs text-slate-400 mt-0.5">比較「單純每月 $10,000 定期定額」與「定期定額 ＋ 地板爆量加碼」在未來 24 個月與歷史兩大股災中的實戰表現</p>
                 </div>
@@ -362,7 +362,7 @@
                         24 個月模擬
                     </button>
                     <button onclick="switchSimTab('BACKTEST')" id="tabBacktestBtn" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition">
-                        股災情境
+                        真實回測
                     </button>
                 </div>
             </div>
@@ -451,50 +451,64 @@
                 </div>
             </div>
 
-            <!-- 分頁二：歷史極端股災實戰回測驗證 (2020 疫情股災 ＆ 2025/04 關稅股災) -->
+            <!-- 分頁二：v4.4 真實歷史回測（證交所 0050 日資料，已還原分割與配息） -->
             <div id="panelBacktest" class="hidden space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-bold text-slate-300">選擇歷史極端股災情境：</span>
-                        <button onclick="selectCrisisCase('CRISIS_2025')" id="btnCrisis2025" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow transition">
-                            2025/04 關稅股災
-                        </button>
-                        <button onclick="selectCrisisCase('CRISIS_2020')" id="btnCrisis2020" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-                            2020/03 疫情股災
-                        </button>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <label class="space-y-1"><span class="block text-slate-400">回測起點</span>
+                            <select id="btStart" onchange="runBacktest()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <option value="2015">2015 年起</option><option value="2018">2018 年起</option><option value="2020" selected>2020 年起</option><option value="2022">2022 年起</option><option value="2024">2024 年起</option>
+                            </select></label>
+                        <label class="space-y-1"><span class="block text-slate-400">訊號規則</span>
+                            <select id="btRule" onchange="runBacktest()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <option value="FLOOR" selected>地板線 -4.89% ＋ 2 倍量（現行）</option><option value="BAND">跌破布林下軌 ＋ 2 倍量</option><option value="FLOOR_ONLY">只看地板線（不看量）</option>
+                            </select></label>
+                        <label class="space-y-1"><span class="block text-slate-400">冷卻期</span>
+                            <select id="btCool" onchange="runBacktest()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <option value="0">無（每次都加碼）</option><option value="5">5 個交易日</option><option value="10" selected>10 個交易日</option><option value="20">20 個交易日</option>
+                            </select></label>
+                        <label class="space-y-1"><span class="block text-slate-400">每次加碼</span>
+                            <select id="btAmt" onchange="runBacktest()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+                                <option value="5000">$5,000</option><option value="10000" selected>$10,000</option><option value="20000">$20,000</option><option value="30000">$30,000</option>
+                            </select></label>
                     </div>
-                    <span class="text-[11px] font-mono text-cyan-400">測試基準：每月 $10,000 定期定額 ＋ $30,000 地板加碼子彈</span>
-                    <p class="w-full text-[11px] text-amber-300/90">※ 這裡的曲線與勝率是手動輸入的示意數字，不是用真實歷史股價跑出來的回測結果，請勿當成實證。</p>
+                    <p id="btDataNote" class="text-[11px] text-slate-400 leading-relaxed">載入歷史資料中…</p>
                 </div>
+
+                <div id="btVerdict" class="rounded-xl p-3 border border-slate-700 bg-slate-900/80 text-sm text-slate-200 leading-relaxed"></div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
-                        <div>
-                            <h3 id="btCaseTitle" class="text-sm sm:text-base font-bold text-white">2025/04 美國關稅股災：首日跌停鎖死禁忌 vs. 隔日爆量真買點</h3>
-                            <p id="btCaseDesc" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                                還原 2025 年 4 月美國對等關稅風暴：0050 首日重挫 -9.85% 跌停鎖死（海外富時台灣指數暴跌 15%，代表隔天開盤還有約 5% 補跌空間）。若在跌停當天盲目抄底，隔天立刻現賠近 5%；本系統透過「跌停鎖死防護鎖」擋掉首日衝動，精準在隔日跳空爆出 3.25 倍巨量換手時進場。
-                            </p>
+                    <div class="lg:col-span-5 space-y-3">
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
+                            <h3 class="text-sm font-bold text-white mb-2">三種投入方式（同期間、同本金比較）</h3>
+                            <table class="stack w-full text-xs text-left">
+                                <thead><tr class="text-slate-400 border-b border-slate-800"><th class="py-1.5">方式</th><th class="py-1.5 text-right">總投入</th><th class="py-1.5 text-right">現值</th><th class="py-1.5 text-right">年化報酬</th></tr></thead>
+                                <tbody id="btStratBody" class="divide-y divide-slate-800/70"></tbody>
+                            </table>
+                            <p class="text-[10px] text-slate-500 mt-2">年化報酬為資金加權（XIRR），已考慮每筆錢投入的時間點。「平均加碼」是把同樣的加碼總額平均分攤到每個月，用來判斷「挑時機」本身有沒有加分。</p>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
-                            <div class="bg-slate-950 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-400">策略歷史勝率</div>
-                                <div id="btWinRate" class="text-sm font-bold font-mono text-emerald-400 mt-0.5">100%</div>
-                            </div>
-                            <div class="bg-slate-950 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-400">最大回撤 (MDD)</div>
-                                <div id="btSmartMdd" class="text-sm font-bold font-mono text-amber-300 mt-0.5">-11.2%</div>
-                            </div>
-                            <div class="bg-slate-950 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-400">超額報酬 Alpha</div>
-                                <div id="btAlphaPct" class="text-sm font-bold font-mono text-cyan-300 mt-0.5">+9.6%</div>
-                            </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
+                            <h3 class="text-sm font-bold text-white mb-2">訊號出現後的 0050 表現</h3>
+                            <table class="stack w-full text-xs text-left">
+                                <thead><tr class="text-slate-400 border-b border-slate-800"><th class="py-1.5">期間</th><th class="py-1.5 text-right">訊號日平均</th><th class="py-1.5 text-right">上漲機率</th><th class="py-1.5 text-right">任意一天平均</th></tr></thead>
+                                <tbody id="btFwdBody" class="divide-y divide-slate-800/70"></tbody>
+                            </table>
                         </div>
                     </div>
-
-                    <div class="lg:col-span-7 bg-slate-900/85 border border-slate-800 rounded-2xl p-3.5 h-64 relative">
-                        <canvas id="backtestChart"></canvas>
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3.5 h-64 relative">
+                            <canvas id="backtestChart"></canvas>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
+                            <h3 class="text-sm font-bold text-white mb-2">加碼紀錄（最近 12 次）</h3>
+                            <table class="stack w-full text-xs text-left">
+                                <thead><tr class="text-slate-400 border-b border-slate-800"><th class="py-1.5">日期</th><th class="py-1.5 text-right">價格</th><th class="py-1.5 text-right">乖離</th><th class="py-1.5 text-right">量比</th><th class="py-1.5 text-right">60 日後</th></tr></thead>
+                                <tbody id="btSigBody" class="divide-y divide-slate-800/70"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
+                <p class="text-[11px] text-amber-300/90">※ 回測使用證交所 0050 每日收盤價（已還原 2025 年 1 拆 4 分割與歷年配息），每月第一個交易日定期定額，訊號當天收盤加碼；未計手續費與基金和 ETF 的追蹤差異。過去表現不代表未來。</p>
             </div>
         </section>
 
@@ -1384,6 +1398,8 @@ function getOrCreateSheet(ss, name) {
             runFullAnalysisEngine();
             renderAllUI();
             syncInputsToLatest();
+            btHistory = null;
+            if (!document.getElementById('panelBacktest').classList.contains('hidden')) runBacktest();
             return got;
         }
 
@@ -2238,7 +2254,7 @@ function getOrCreateSheet(ss, name) {
                 b1.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition';
                 document.getElementById('panelSimulator').classList.add('hidden');
                 document.getElementById('panelBacktest').classList.remove('hidden');
-                selectCrisisCase('CRISIS_2025');
+                runBacktest();
             }
         }
 
@@ -2384,86 +2400,153 @@ function getOrCreateSheet(ss, name) {
             showToast('模擬策略已套用並同步雲端', `已將 $${amt.toLocaleString()} 低檔加碼登記至帳本並回寫您的 Google 試算表。`);
         }
 
-        const CRISIS_PROFILES = {
-            'CRISIS_2025': {
-                title: '2025 年 4 月美國關稅股災：首日跌停鎖死禁忌 vs. 隔日爆量真買點',
-                desc: '還原 2025/04 關稅風暴：0050 首日重挫 -9.85% 跌停鎖死（海外富時台灣指數暴跌 15%，隔日開盤還有約 5% 補跌空間）。本系統透過「跌停鎖死防護鎖」擋掉首日誤抄底，精準在隔日跳空爆出 3.25 倍巨量換手時進場。',
-                winRate: '100%', mdd: '-11.2%', alpha: '+9.6%',
-                labels: ['2025/03', '04/07跌停鎖死', '04/08爆量真買點', '04/15反彈月線', '2025/05', '2025/06', '2025/07', '2025/08', '2025/09'],
-                smart: [100, 91.5, 88.8, 101.2, 108.4, 114.0, 118.2, 121.5, 123.8],
-                trap: [100, 84.5, 80.4, 92.8, 99.5, 105.6, 110.2, 114.1, 117.1],
-                pure: [100, 90.2, 85.2, 93.5, 99.0, 104.2, 108.5, 111.8, 114.2]
-            },
-            'CRISIS_2020': {
-                title: '2020 年 3 月 COVID-19 疫情股災：急殺破 96% 地板線後半年強勢 V 轉',
-                desc: '還原 2020/03 全球流動性危機：0050 負乖離達 -13.85%（遠超 96% 地板線 -5.38%），並在 3/19 爆出 3.42 倍巨量換手。分批執行地板爆量加碼後，隨台積電領軍半年內 V 轉創高，報酬大幅領先純定期定額。',
-                winRate: '100%', mdd: '-16.8%', alpha: '+12.2%',
-                labels: ['2020/02', '03/09急跌', '03/13破底', '03/19爆量買點', '2020/04', '2020/05', '2020/06', '2020/07', '2020/08', '2020/09'],
-                smart: [100, 92.0, 85.0, 83.2, 96.0, 104.0, 112.0, 121.0, 127.0, 131.6],
-                trap: [100, 88.0, 78.0, 75.9, 89.0, 97.0, 105.0, 114.0, 120.0, 125.8],
-                pure: [100, 91.0, 82.0, 77.5, 86.0, 92.0, 99.0, 108.0, 114.0, 119.4]
+        /* ===== v4.4 真實歷史回測 ===== */
+        let btHistory = null;
+        async function loadBacktestHistory() {
+            if (btHistory) return btHistory;
+            const res = await fetch('data/0050_history.json', { cache: 'no-cache' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const j = await res.json();
+            const rows = j.rows.map(r => ({ date: r[0], close: r[1], volume: r[2] }));
+            // 接上試算表最新資料（歷史檔之後的日子）
+            const last = rows[rows.length - 1].date;
+            if (dataSource !== 'SAMPLE') {
+                (multiRawData['0050'] || []).forEach(d => {
+                    const ds = normalizeDateStr(d.date);
+                    if (ds > last && d.close > 0) rows.push({ date: ds, close: Number(d.close), volume: Number(d.volume) });
+                });
             }
-        };
+            btHistory = { meta: j, rows };
+            return btHistory;
+        }
 
-        function selectCrisisCase(key) {
-            const p = CRISIS_PROFILES[key];
-            document.getElementById('btnCrisis2025').className = key === 'CRISIS_2025'
-                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow transition'
-                : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-            document.getElementById('btnCrisis2020').className = key === 'CRISIS_2020'
-                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow transition'
-                : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        function xirr(flows) {   // flows: [{t: 年, v: 金額}]，投入為負
+            const f = r => flows.reduce((s, c) => s + c.v / Math.pow(1 + r, c.t), 0);
+            let lo = -0.99, hi = 5;
+            if (f(lo) * f(hi) > 0) return NaN;
+            for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(lo) * f(mid) <= 0) hi = mid; else lo = mid; }
+            return (lo + hi) / 2;
+        }
 
-            document.getElementById('btCaseTitle').textContent = p.title;
-            document.getElementById('btCaseDesc').textContent = p.desc;
-            document.getElementById('btWinRate').textContent = p.winRate;
-            document.getElementById('btSmartMdd').textContent = p.mdd;
-            document.getElementById('btAlphaPct').textContent = p.alpha;
+        function btIndicators(rows) {
+            const out = [];
+            for (let i = 0; i < rows.length; i++) {
+                const s = rows.slice(Math.max(0, i - 19), i + 1);
+                const n = s.length;
+                const ma = s.reduce((a, d) => a + d.close, 0) / n;
+                const sd = Math.sqrt(s.reduce((a, d) => a + (d.close - ma) ** 2, 0) / Math.max(1, n - 1));
+                const av = s.reduce((a, d) => a + d.volume, 0) / n;
+                const prev = i > 0 ? rows[i - 1].close : rows[i].close;
+                out.push({ ...rows[i], ma, lower: ma - 2 * sd, bias: (rows[i].close - ma) / ma * 100, volRatio: rows[i].volume / av, chg: (rows[i].close - prev) / prev * 100, ready: n >= 20 });
+            }
+            return out;
+        }
 
+        async function runBacktest() {
+            const note = document.getElementById('btDataNote');
+            let H;
+            try { H = await loadBacktestHistory(); }
+            catch (e) { note.textContent = '歷史資料載入失敗（需要放在 GitHub Pages 上的版本才讀得到）。'; return; }
+            const startY = document.getElementById('btStart').value;
+            const rule = document.getElementById('btRule').value;
+            const cool = Number(document.getElementById('btCool').value);
+            const amt = Number(document.getElementById('btAmt').value);
+            const floor = SYMBOL_CONFIGS['0050'].floor95;
+
+            const all = btIndicators(H.rows);
+            const startIdx = all.findIndex(d => d.date >= `${startY}/01/01`);
+            const D = all.slice(startIdx);
+            const isSig = d => d.ready && d.chg > -9.5 && (
+                rule === 'FLOOR' ? (d.bias <= floor && d.volRatio >= 2) :
+                rule === 'BAND' ? (d.close < d.lower && d.volRatio >= 2) :
+                d.bias <= floor);
+
+            // 每月第一個交易日
+            const firstOfMonth = new Set();
+            let lastM = '';
+            D.forEach((d, i) => { const m = d.date.slice(0, 7); if (m !== lastM) { firstOfMonth.add(i); lastM = m; } });
+
+            const t0 = new Date(D[0].date.replace(/\//g, '-'));
+            const yrs = d => (new Date(d.date.replace(/\//g, '-')) - t0) / (365.25 * 864e5);
+            const A = { units: 0, inv: 0, flows: [], curve: [] };   // 純定期定額
+            const B = { units: 0, inv: 0, flows: [], curve: [] };   // 定額 + 訊號加碼
+            const buys = [];
+            let coolLeft = 0;
+            D.forEach((d, i) => {
+                if (firstOfMonth.has(i)) {
+                    [A, B].forEach(S => { S.units += 10000 / d.close; S.inv += 10000; S.flows.push({ t: yrs(d), v: -10000 }); });
+                }
+                if (coolLeft > 0) coolLeft--;
+                else if (isSig(d)) {
+                    B.units += amt / d.close; B.inv += amt; B.flows.push({ t: yrs(d), v: -amt });
+                    buys.push({ i, d });
+                    coolLeft = cool;
+                }
+                A.curve.push(A.units * d.close); B.curve.push(B.units * d.close);
+            });
+            // C：同樣的加碼總額平均分攤到每個月
+            const extraTotal = buys.length * amt;
+            const perMonth = extraTotal / firstOfMonth.size;
+            const C = { units: 0, inv: 0, flows: [], curve: [] };
+            D.forEach((d, i) => {
+                if (firstOfMonth.has(i)) { const v = 10000 + perMonth; C.units += v / d.close; C.inv += v; C.flows.push({ t: yrs(d), v: -v }); }
+                C.curve.push(C.units * d.close);
+            });
+            const end = D[D.length - 1];
+            const fin = S => { const val = S.units * end.close; const r = xirr([...S.flows, { t: yrs(end), v: val }]); return { val, r, avg: S.inv / S.units }; };
+            const fa = fin(A), fb = fin(B), fc = fin(C);
+
+            const money = v => '$' + Math.round(v).toLocaleString();
+            const pct = v => isNaN(v) ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+            document.getElementById('btStratBody').innerHTML = [
+                ['純定期定額', A, fa, 'text-slate-200'],
+                [`定額＋訊號加碼（${buys.length} 次）`, B, fb, 'text-cyan-300'],
+                ['定額＋平均加碼（對照組）', C, fc, 'text-slate-300']
+            ].map(([n, S, f, c]) => `<tr><td data-l="方式" class="py-1.5 ${c}">${n}</td><td data-l="總投入" class="py-1.5 text-right font-mono">${money(S.inv)}</td><td data-l="現值" class="py-1.5 text-right font-mono">${money(f.val)}</td><td data-l="年化報酬" class="py-1.5 text-right font-mono ${c}">${pct(f.r)}</td></tr>`).join('');
+
+            // 訊號後表現 vs 任意一天
+            const sigIdx = D.map((d, i) => isSig(d) ? i : -1).filter(i => i >= 0);
+            const fwd = (idxs, h) => { const r = idxs.filter(i => i + h < D.length).map(i => D[i + h].close / D[i].close - 1); return { n: r.length, avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : NaN, win: r.length ? r.filter(x => x > 0).length / r.length : NaN }; };
+            const allIdx = D.map((_, i) => i);
+            document.getElementById('btFwdBody').innerHTML = [20, 60, 120].map(h => {
+                const s = fwd(sigIdx, h), b = fwd(allIdx, h);
+                return `<tr><td data-l="期間" class="py-1.5">${h} 日後（${s.n} 次）</td><td data-l="訊號日平均" class="py-1.5 text-right font-mono ${s.avg > b.avg ? 'text-emerald-300' : 'text-rose-300'}">${pct(s.avg)}</td><td data-l="上漲機率" class="py-1.5 text-right font-mono">${isNaN(s.win) ? '—' : Math.round(s.win * 100) + '%'}</td><td data-l="任意一天平均" class="py-1.5 text-right font-mono text-slate-400">${pct(b.avg)}</td></tr>`;
+            }).join('');
+
+            document.getElementById('btSigBody').innerHTML = buys.slice(-12).reverse().map(({ i, d }) => {
+                const f60 = i + 60 < D.length ? D[i + 60].close / d.close - 1 : NaN;
+                return `<tr><td data-l="日期" class="py-1.5 font-mono">${d.date}</td><td data-l="價格" class="py-1.5 text-right font-mono">${d.close.toFixed(2)}</td><td data-l="乖離" class="py-1.5 text-right font-mono text-cyan-300">${d.bias.toFixed(2)}%</td><td data-l="量比" class="py-1.5 text-right font-mono">${d.volRatio.toFixed(2)}x</td><td data-l="60 日後" class="py-1.5 text-right font-mono ${f60 > 0 ? 'text-emerald-300' : f60 < 0 ? 'text-rose-300' : 'text-slate-500'}">${isNaN(f60) ? '未滿' : pct(f60)}</td></tr>`;
+            }).join('') || '<tr><td class="py-2 text-slate-400">這段期間沒有觸發</td></tr>';
+
+            const diffBA = fb.r - fa.r, diffBC = fb.r - fc.r;
+            document.getElementById('btVerdict').innerHTML = buys.length === 0
+                ? '這段期間沒有任何訊號，加碼規則等於沒作用。'
+                : `${startY} 年至今，訊號加碼 <strong>${buys.length}</strong> 次（共 ${money(extraTotal)}）。年化報酬 <strong class="text-cyan-300">${pct(fb.r)}</strong>，純定期定額 ${pct(fa.r)}（${diffBA >= 0 ? '多' : '少'} ${Math.abs(diffBA * 100).toFixed(2)} 個百分點）。` +
+                  `和「同樣的錢平均分攤每月加碼」相比，${Math.abs(diffBC) < 0.005 ? '<strong class="text-amber-300">差距不到 0.5 個百分點，可視為沒差</strong>' : diffBC > 0 ? '<strong class="text-emerald-300">挑時機有加分</strong>' : '<strong class="text-rose-300">挑時機沒有加分</strong>'}（${diffBC >= 0 ? '+' : ''}${(diffBC * 100).toFixed(2)} 個百分點；期末現值 ${money(fb.val)} 對 ${money(fc.val)}）。`;
+
+            note.textContent = `資料：證交所 0050 日成交資訊 ${D[0].date}～${end.date}，共 ${D.length} 個交易日（${H.meta.note || ''}）。`;
+
+            // 圖表：B 與 C 的資產曲線（每 5 天取一點）
+            const step = Math.max(1, Math.floor(D.length / 300));
+            const idx = D.map((_, i) => i).filter(i => i % step === 0 || i === D.length - 1);
             const ctx = document.getElementById('backtestChart').getContext('2d');
             if (backtestChartInstance) backtestChartInstance.destroy();
-
             backtestChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: p.labels,
+                    labels: idx.map(i => D[i].date.slice(0, 7)),
                     datasets: [
-                        {
-                            label: '本系統：地板線＋跌停鎖死防護鎖 (基準=100)',
-                            data: p.smart,
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                            borderWidth: 2.6,
-                            fill: true,
-                            tension: 0.2
-                        },
-                        {
-                            label: '反面教材：無防護鎖 / 跌停日誤抄底',
-                            data: p.trap,
-                            borderColor: '#f43f5e',
-                            borderWidth: 2,
-                            fill: false,
-                            tension: 0.2
-                        },
-                        {
-                            label: '對照組：純定期定額',
-                            data: p.pure,
-                            borderColor: '#94a3b8',
-                            borderDash: [5, 5],
-                            borderWidth: 2,
-                            fill: false,
-                            tension: 0.2
-                        }
+                        { label: '定額＋訊號加碼', data: idx.map(i => Math.round(B.curve[i])), borderColor: '#22d3ee', borderWidth: 2, pointRadius: 0, tension: 0.1 },
+                        { label: '定額＋平均加碼（對照）', data: idx.map(i => Math.round(C.curve[i])), borderColor: '#94a3b8', borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.1 },
+                        { label: '純定期定額', data: idx.map(i => Math.round(A.curve[i])), borderColor: '#fbbf24', borderWidth: 1.4, pointRadius: 0, tension: 0.1 }
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 } } },
                     scales: {
-                        x: { grid: { color: 'rgba(51,65,85,0.2)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
-                        y: { grid: { color: 'rgba(51,65,85,0.2)' }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+                        x: { grid: { color: 'rgba(51,65,85,0.2)' }, ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: window.innerWidth < 640 ? 4 : 8, maxRotation: 0 } },
+                        y: { grid: { color: 'rgba(51,65,85,0.2)' }, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => (v / 10000).toFixed(0) + '萬' } }
                     }
                 }
             });
